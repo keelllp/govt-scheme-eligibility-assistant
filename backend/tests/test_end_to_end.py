@@ -24,18 +24,26 @@ def test_young_farmer_qualifies_for_pm_kisan_after_disclosure():
         occupation="farmer",
         land_holding_ha=1.5,
         is_income_tax_payer=False,
+        category="obc",
     )
     evaluations = evaluate_all(profile)
     assert verdict_for(evaluations, "pm-kisan") is Verdict.PENDING_CLAUSE_CHECK
-    assert verdict_for(evaluations, "post-matric-scholarship-sc") is Verdict.NOT_ELIGIBLE
-
-
-def test_large_landholder_is_ruled_out_of_pm_kisan():
-    profile = UserProfile(occupation="farmer", land_holding_ha=4.0, is_income_tax_payer=False)
-    evaluations = evaluate_all(profile)
-    result = next(e for e in evaluations if e.scheme_id == "pm-kisan")
+    # Ruled out on category, which is the criterion the guidelines actually state.
+    result = next(e for e in evaluations if e.scheme_id == "post-matric-scholarship-sc")
     assert result.verdict is Verdict.NOT_ELIGIBLE
-    assert [r.field for r in result.failed_rules] == ["land_holding_ha"]
+    assert [r.field for r in result.failed_rules] == ["category"]
+
+
+def test_large_landholder_still_qualifies_for_pm_kisan():
+    """The 2-hectare ceiling applied only at launch and was removed from 01.06.2019.
+
+    Nothing on pmkisan.gov.in caps holding size, so a 4-hectare farmer remains a
+    candidate. This test exists to stop the cap being reintroduced from memory.
+    """
+    profile = UserProfile(occupation="farmer", land_holding_ha=4.0, is_income_tax_payer=False)
+    result = next(e for e in evaluate_all(profile) if e.scheme_id == "pm-kisan")
+    assert result.verdict is Verdict.PENDING_CLAUSE_CHECK
+    assert result.failed_rules == []
 
 
 def test_landless_applicant_is_ruled_out_of_pm_kisan():
@@ -47,7 +55,7 @@ def test_landless_applicant_is_ruled_out_of_pm_kisan():
 
 
 def test_elderly_bpl_applicant_clears_ignoaps():
-    profile = UserProfile(age=67, ration_card="bpl")
+    profile = UserProfile(age=67, is_bpl=True)
     assert verdict_for(evaluate_all(profile), "ignoaps") is Verdict.ELIGIBLE
 
 
@@ -74,8 +82,9 @@ def test_questions_strictly_decrease_and_terminate():
         "land_holding_ha": 1.5,
         "is_income_tax_payer": False,
         "category": "obc",
-        "ration_card": "apl",
         "annual_household_income": 180000,
+        "education_level": "undergraduate",
+        "is_bpl": False,
     }
     profile = UserProfile()
     asked: list[str] = []
@@ -91,6 +100,7 @@ def test_questions_strictly_decrease_and_terminate():
         raise AssertionError("question loop did not terminate")
 
     assert select_next_question(evaluate_all(profile)) is None
-    # Ruled-out schemes contribute no unknowns, so category, ration_card and
-    # annual_household_income are never asked once this farmer is identified.
-    assert len(asked) <= 4, asked
+    # Ruled-out schemes contribute no unknowns: once age rules out IGNOAPS and
+    # category rules out the scholarship, neither asks anything further, so
+    # is_bpl, education_level and annual_household_income are never reached.
+    assert len(asked) <= 5, asked

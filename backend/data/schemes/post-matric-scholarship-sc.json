@@ -10,8 +10,9 @@
      "source_quote": "Only those candidates who belong to Scheduled Castes so specified in relation to the State/Union Territory to which the applicant actually belongs, i.e. where he/she is permanently settled, and who have passed the Matriculation or Higher Secondary or any higher examination of a recognised University or Board of Secondary Education, will be eligible."},
     {"field": "annual_household_income", "op": "<=", "value": 250000,
      "source_quote": "Scholarships will be paid to the students whose parents/guardians' income from all sources does not exceed Rs. 2,50,000/- per annum."},
-    {"field": "occupation", "op": "==", "value": "student",
-     "source_quote": "Scholarships will be available for study of all recognised post-matriculation or post-secondary courses pursued in recognised institutions."}
+    {"field": "education_level", "op": "in",
+     "value": ["matriculation", "higher_secondary", "diploma", "undergraduate", "postgraduate", "doctorate"],
+     "source_quote": "Only those candidates who belong to Scheduled Castes so specified in relation to the State/Union Territory to which the applicant actually belongs, i.e. where he/she is permanently settled, and who have passed the Matriculation or Higher Secondary or any higher examination of a recognised University or Board of Secondary Education, will be eligible."}
   ],
   "unstructured_clauses": [
     "The applicant must have passed the Matriculation or Higher Secondary or any higher examination of a recognised University or Board of Secondary Education, and must be pursuing a recognised post-matriculation or post-secondary course.",

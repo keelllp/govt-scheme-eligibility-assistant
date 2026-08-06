@@ -10,7 +10,7 @@ def test_profile_exposes_expected_field_names():
     expected = {
         "age", "gender", "state", "residence", "category",
         "annual_household_income", "occupation", "land_holding_ha",
-        "education_level", "family_size", "ration_card",
+        "education_level", "family_size", "ration_card", "is_bpl",
         "disability_pct", "is_income_tax_payer", "is_government_employee",
     }
     assert set(UserProfile.model_fields) == expected

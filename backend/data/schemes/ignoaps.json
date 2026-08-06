@@ -8,7 +8,7 @@
   "rules": [
     {"field": "age", "op": ">=", "value": 60,
      "source_quote": "The age of the applicant (male or female) should be 60 years or above."},
-    {"field": "ration_card", "op": "in", "value": ["bpl", "antyodaya"],
+    {"field": "is_bpl", "op": "==", "value": true,
      "source_quote": "The applicant must belong to a Below Poverty Line (BPL) family according to the criteria prescribed by the Government of India."}
   ],
   "unstructured_clauses": [],

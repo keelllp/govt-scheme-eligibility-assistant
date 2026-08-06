@@ -30,6 +30,7 @@ class UserProfile(BaseModel):
     education_level: str | None = None
     family_size: int | None = None
     ration_card: RationCard | None = None
+    is_bpl: bool | None = None  # on the state's Below Poverty Line list
     disability_pct: int | None = None
     is_income_tax_payer: bool | None = None
     is_government_employee: bool | None = None

@@ -20,6 +20,7 @@ ANSWER_COST: dict[str, int] = {
     "occupation": 2,
     "family_size": 2,
     "ration_card": 2,
+    "is_bpl": 2,
     "education_level": 2,
     "land_holding_ha": 3,
     "disability_pct": 3,
