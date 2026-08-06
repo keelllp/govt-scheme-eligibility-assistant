@@ -85,10 +85,53 @@ def _build_prompt(document: Document) -> str:
     )
 
 
-# Free-tier quotas are per model and run out without warning: gemini-2.0-flash
-# returned RESOURCE_EXHAUSTED on first use. Override via GEMINI_MODEL to switch
-# to whichever variant still has quota rather than editing code.
-DEFAULT_MODEL = "gemini-3.5-flash"
+# The free tier allows 20 generate_content requests per DAY per model, so no
+# single model can ingest 21 schemes in one sitting. Quota is tracked per
+# model, so rotating through several multiplies the daily budget. Order is
+# best-quality-first; rotation only advances when a model is exhausted.
+# Override with GEMINI_MODELS as a comma-separated list.
+DEFAULT_MODELS = (
+    "gemini-3.5-flash",
+    "gemini-2.5-flash",
+    "gemini-3.5-flash-lite",
+    "gemini-flash-lite-latest",
+)
+
+
+class AllModelsExhausted(RuntimeError):
+    pass
+
+
+def configured_models() -> list[str]:
+    raw = os.environ.get("GEMINI_MODELS") or os.environ.get("GEMINI_MODEL")
+    if raw:
+        return [m.strip() for m in raw.split(",") if m.strip()]
+    return list(DEFAULT_MODELS)
+
+
+def _is_quota_error(exc: Exception) -> bool:
+    text = str(exc).upper()
+    return "RESOURCE_EXHAUSTED" in text or "429" in text
+
+
+def rotating_invoke(models: list[str], prompt: str, call):
+    """Call `call(model, prompt)`, advancing to the next model on quota errors.
+
+    A non-quota error is re-raised immediately: a malformed request would
+    fail identically on every model, and retrying would burn the whole
+    daily budget discovering that.
+    """
+    last: Exception | None = None
+    for model in models:
+        try:
+            return call(model, prompt)
+        except Exception as exc:
+            if not _is_quota_error(exc):
+                raise
+            last = exc
+    raise AllModelsExhausted(
+        f"every model is out of free-tier quota: {', '.join(models)}"
+    ) from last
 
 
 def response_text(response) -> str:
@@ -124,23 +167,47 @@ def strip_code_fence(text: str) -> str:
 def _default_llm():
     from langchain_google_genai import ChatGoogleGenerativeAI
 
-    model = ChatGoogleGenerativeAI(
-        model=os.environ.get("GEMINI_MODEL", DEFAULT_MODEL),
-        google_api_key=os.environ["GOOGLE_API_KEY"],
-        temperature=0,
-    )
+    api_key = os.environ["GOOGLE_API_KEY"]
+    models = configured_models()
+
+    def call(model_name: str, prompt: str) -> dict:
+        chat = ChatGoogleGenerativeAI(
+            model=model_name,
+            google_api_key=api_key,
+            temperature=0,
+        )
+        return json.loads(strip_code_fence(response_text(chat.invoke(prompt))))
 
     class _Adapter:
         def invoke(self, prompt: str) -> dict:
-            return json.loads(strip_code_fence(response_text(model.invoke(prompt))))
+            return rotating_invoke(models, prompt, call)
 
     return _Adapter()
+
+
+def normalise_raw_rule(raw: dict[str, Any]) -> dict[str, Any]:
+    """Lower-case string rule values before validation.
+
+    Every profile enum and vocabulary value is lower case, and the engine
+    compares free text case-insensitively anyway, so a model that emits
+    'SC' instead of 'sc' is right about the criterion and wrong only about
+    presentation. Dropping that rule is pure recall loss.
+    """
+    if "value" not in raw:
+        return raw
+    value = raw["value"]
+    if isinstance(value, str):
+        value = value.casefold()
+    elif isinstance(value, list | tuple):
+        value = [v.casefold() if isinstance(v, str) else v for v in value]
+    return {**raw, "value": value}
 
 
 def _partition(payload: dict, document: Document) -> tuple[list[Rule], list[dict[str, Any]]]:
     kept: list[Rule] = []
     dropped: list[dict[str, Any]] = []
-    for raw in payload.get("rules", []):
+    for original in payload.get("rules", []):
+        raw = normalise_raw_rule(original)
         try:
             rule = Rule.model_validate(raw)
         except ValidationError as exc:

@@ -16,6 +16,11 @@ from pydantic import BaseModel
 
 from scheme_assistant.models.scheme import Rule, Scheme
 
+# A one-element membership test is the same criterion as an equality test.
+# Scoring them apart double-penalises a formatting difference: one false
+# negative and one false positive for a rule that is actually correct.
+_SINGLETON_EQUIVALENT = {"in": "==", "not_in": "!="}
+
 
 def _normalise_value(value: Any) -> Any:
     if isinstance(value, list | tuple):
@@ -25,7 +30,14 @@ def _normalise_value(value: Any) -> Any:
 
 
 def rule_key(rule: Rule) -> tuple:
-    return (rule.field, rule.op, _normalise_value(rule.value))
+    op = rule.op
+    if (
+        op in _SINGLETON_EQUIVALENT
+        and isinstance(rule.value, list | tuple)
+        and len(rule.value) == 1
+    ):
+        op = _SINGLETON_EQUIVALENT[op]
+    return (rule.field, op, _normalise_value(rule.value))
 
 
 class AccuracyReport(BaseModel):

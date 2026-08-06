@@ -206,3 +206,104 @@ def test_strip_code_fence_leaves_unfenced_json_alone():
     from scheme_assistant.ingest.extract import strip_code_fence
 
     assert strip_code_fence('{"a": 1}') == '{"a": 1}'
+
+
+def test_uppercase_enum_value_is_normalised_not_dropped():
+    """The model emits 'SC'; the profile Literal wants 'sc'.
+
+    Dropping a correct rule over letter case is pure recall loss.
+    """
+    upper = {
+        "field": "category",
+        "op": "==",
+        "value": "SC",
+        "source_quote": "The age of the applicant should be 60 years or above.",
+    }
+    llm = FakeLLM([draft([GOOD_RULE, upper])])
+    result = extract_scheme(DOC, "test-scheme", llm=llm)
+    assert result.dropped_rules == []
+    assert {r.field for r in result.scheme.rules} == {"age", "category"}
+    assert next(r for r in result.scheme.rules if r.field == "category").value == "sc"
+
+
+def test_uppercase_values_inside_a_list_are_normalised():
+    upper = {
+        "field": "occupation",
+        "op": "in",
+        "value": ["Farmer", "STUDENT"],
+        "source_quote": "The age of the applicant should be 60 years or above.",
+    }
+    llm = FakeLLM([draft([GOOD_RULE, upper])])
+    result = extract_scheme(DOC, "test-scheme", llm=llm)
+    assert result.dropped_rules == []
+    assert next(r for r in result.scheme.rules if r.field == "occupation").value == [
+        "farmer",
+        "student",
+    ]
+
+
+def test_non_string_values_are_left_alone():
+    llm = FakeLLM([draft([GOOD_RULE])])
+    result = extract_scheme(DOC, "test-scheme", llm=llm)
+    assert next(r for r in result.scheme.rules if r.field == "age").value == 60
+
+
+class _Exhausted(Exception):
+    pass
+
+
+def test_rotation_falls_through_to_the_next_model_on_quota_exhaustion():
+    """Free-tier quota is 20/day PER MODEL, so one model cannot finish Task 7."""
+    from scheme_assistant.ingest.extract import rotating_invoke
+
+    tried = []
+
+    def call(model, prompt):
+        tried.append(model)
+        if model in {"a", "b"}:
+            raise _Exhausted("429 RESOURCE_EXHAUSTED")
+        return "done"
+
+    assert rotating_invoke(["a", "b", "c"], "p", call) == "done"
+    assert tried == ["a", "b", "c"]
+
+
+def test_rotation_stops_at_the_first_model_that_works():
+    from scheme_assistant.ingest.extract import rotating_invoke
+
+    tried = []
+
+    def call(model, prompt):
+        tried.append(model)
+        return "ok"
+
+    assert rotating_invoke(["a", "b"], "p", call) == "ok"
+    assert tried == ["a"]
+
+
+def test_rotation_raises_when_every_model_is_exhausted():
+    import pytest
+
+    from scheme_assistant.ingest.extract import AllModelsExhausted, rotating_invoke
+
+    def call(model, prompt):
+        raise _Exhausted("429 RESOURCE_EXHAUSTED")
+
+    with pytest.raises(AllModelsExhausted, match="a, b"):
+        rotating_invoke(["a", "b"], "p", call)
+
+
+def test_rotation_reraises_a_non_quota_error_immediately():
+    import pytest
+
+    from scheme_assistant.ingest.extract import rotating_invoke
+
+    tried = []
+
+    def call(model, prompt):
+        tried.append(model)
+        raise ValueError("malformed request")
+
+    with pytest.raises(ValueError, match="malformed"):
+        rotating_invoke(["a", "b"], "p", call)
+    assert tried == ["a"], "a real error must not burn the other models"

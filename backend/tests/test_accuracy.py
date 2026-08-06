@@ -106,3 +106,35 @@ def test_empty_extraction_scores_zero_without_dividing_by_zero():
 def test_empty_gold_and_empty_extraction_is_not_an_error():
     report = score([], [])
     assert report.f1 == 0.0
+
+
+def test_membership_of_one_equals_equality():
+    """`occupation in ["farmer"]` and `occupation == "farmer"` are the same rule.
+
+    Scoring them as a mismatch double-penalises: one false negative AND one
+    false positive for what is a formatting difference.
+    """
+    listed = Rule(field="occupation", op="in", value=["farmer"], source_quote="q")
+    scalar = Rule(field="occupation", op="==", value="farmer", source_quote="q")
+    assert rule_key(listed) == rule_key(scalar)
+
+
+def test_not_in_of_one_equals_inequality():
+    listed = Rule(field="occupation", op="not_in", value=["farmer"], source_quote="q")
+    scalar = Rule(field="occupation", op="!=", value="farmer", source_quote="q")
+    assert rule_key(listed) == rule_key(scalar)
+
+
+def test_multi_item_membership_is_not_collapsed():
+    listed = Rule(field="occupation", op="in", value=["farmer", "student"], source_quote="q")
+    scalar = Rule(field="occupation", op="==", value="farmer", source_quote="q")
+    assert rule_key(listed) != rule_key(scalar)
+
+
+def test_equivalent_rules_score_as_a_perfect_match():
+    gold = [make_scheme("a", [Rule(field="occupation", op="in", value=["farmer"], source_quote="q")])]
+    got = [make_scheme("a", [Rule(field="occupation", op="==", value="farmer", source_quote="q")])]
+    report = score(got, gold)
+    assert report.f1 == 1.0
+    assert report.false_positives == 0
+    assert report.false_negatives == 0
