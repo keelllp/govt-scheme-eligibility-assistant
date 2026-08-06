@@ -16,6 +16,11 @@ DEFAULT_CORPUS_DIR = Path(__file__).resolve().parents[3] / "data" / "schemes"
 
 def load_corpus(directory: Path | None = None) -> list[Scheme]:
     directory = directory or DEFAULT_CORPUS_DIR
+    if not directory.is_dir():
+        # Path.glob on a missing directory yields nothing, which would hand
+        # back an empty corpus and tell every user they qualify for nothing.
+        raise ValueError(f"{directory} is not a directory")
+
     schemes: list[Scheme] = []
     seen: set[str] = set()
 
