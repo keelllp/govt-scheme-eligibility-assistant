@@ -65,7 +65,9 @@ def fetch_document(url: str, cache_dir: Path | None = None, refresh: bool = Fals
 
     try:
         response = _http_get(url)
-    except Exception as exc:  # noqa: BLE001 - re-raised as FetchError naming the url
+    # Broad on purpose: DNS failures, timeouts and TLS errors all surface
+    # as one FetchError naming the url. Government portals fail in varied ways.
+    except Exception as exc:
         raise FetchError(f"could not fetch {url}: {exc}") from exc
 
     if response.status_code != 200:
