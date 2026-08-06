@@ -4,15 +4,14 @@
   "ministry": "Rural Development",
   "benefit": "Monthly old-age pension",
   "verified": true,
-  "source_url": "https://anand.nic.in/scheme/indira-gandhi-national-old-age-pension-scheme/",
+  "source_url": "https://nsap.nic.in/",
   "rules": [
     {"field": "age", "op": ">=", "value": 60,
-     "source_quote": "The beneficiary should be 60 or above."}
+     "source_quote": "The age of the applicant (male or female) should be 60 years or above."},
+    {"field": "ration_card", "op": "in", "value": ["bpl", "antyodaya"],
+     "source_quote": "The applicant must belong to a Below Poverty Line (BPL) family according to the criteria prescribed by the Government of India."}
   ],
-  "unstructured_clauses": [
-    "The applicant's household must fall below the poverty line as determined by the government's criteria.",
-    "Some states publish a higher entry age or a different BPL determination, so the state's own IGNOAPS notification must be checked."
-  ],
+  "unstructured_clauses": [],
   "documents_required": ["Aadhaar", "age proof", "BPL certificate"],
   "apply_url": "https://nsap.nic.in/"
 }
