@@ -119,6 +119,34 @@ def test_scheme_pending_clause_check_when_clauses_exist():
     assert result.verdict is Verdict.PENDING_CLAUSE_CHECK
 
 
+def test_need_info_outranks_pending_clause_check():
+    """An unfinished profile is not ready for a clause check, and must keep asking."""
+    scheme = make_scheme(
+        [
+            Rule(field="age", op=">=", value=18, source_quote="18+"),
+            Rule(field="category", op="==", value="sc", source_quote="SC only"),
+        ],
+        clauses=["Institutional landholders are excluded"],
+    )
+    result = evaluate_scheme(scheme, UserProfile(age=30))
+    assert result.verdict is Verdict.NEED_INFO
+    assert result.unknown_fields == ["category"]
+
+
+def test_ruled_out_scheme_still_reports_the_rules_that_passed():
+    """Explaining a rejection needs the passing rules and their source quotes too."""
+    scheme = make_scheme(
+        [
+            Rule(field="age", op=">=", value=18, source_quote="18+"),
+            Rule(field="category", op="==", value="sc", source_quote="SC only"),
+        ]
+    )
+    result = evaluate_scheme(scheme, UserProfile(age=30, category="obc"))
+    assert result.verdict is Verdict.NOT_ELIGIBLE
+    assert [r.field for r in result.failed_rules] == ["category"]
+    assert [r.source_quote for r in result.passed_rules] == ["18+"]
+
+
 def test_scheme_with_no_rules_and_no_clauses_is_eligible():
     result = evaluate_scheme(make_scheme([]), UserProfile())
     assert result.verdict is Verdict.ELIGIBLE

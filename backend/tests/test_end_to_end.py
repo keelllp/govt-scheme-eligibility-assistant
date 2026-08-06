@@ -91,5 +91,6 @@ def test_questions_strictly_decrease_and_terminate():
         raise AssertionError("question loop did not terminate")
 
     assert select_next_question(evaluate_all(profile)) is None
-    # The short-circuit should keep this well under the full field count.
-    assert len(asked) < len(UserProfile.model_fields)
+    # Ruled-out schemes contribute no unknowns, so category, ration_card and
+    # annual_household_income are never asked once this farmer is identified.
+    assert len(asked) <= 4, asked
