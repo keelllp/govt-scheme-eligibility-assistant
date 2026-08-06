@@ -26,6 +26,7 @@ from pydantic import (
 )
 
 from scheme_assistant.models.profile import UserProfile
+from scheme_assistant.models.vocabulary import VOCABULARIES
 
 Operator = Literal["==", "!=", "<", "<=", ">", ">=", "in", "not_in"]
 
@@ -87,6 +88,12 @@ class Rule(BaseModel):
                 raise ValueError(
                     f"{candidate!r} is incompatible with the type of {self.field!r}"
                 ) from exc
+
+        allowed = VOCABULARIES.get(self.field)
+        if allowed is not None:
+            for candidate in candidates:
+                if isinstance(candidate, str) and candidate not in allowed:
+                    raise ValueError(f"{candidate!r} is not a recognised {self.field}")
         return self
 
 
