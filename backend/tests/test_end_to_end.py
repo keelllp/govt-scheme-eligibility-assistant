@@ -54,9 +54,18 @@ def test_landless_applicant_is_ruled_out_of_pm_kisan():
     assert [r.field for r in result.failed_rules] == ["land_holding_ha"]
 
 
-def test_elderly_bpl_applicant_clears_ignoaps():
+def test_elderly_bpl_applicant_clears_every_ignoaps_rule():
+    """Every structured rule passes, so only the clause check remains.
+
+    IGNOAPS carries unstructured clauses (destitution, and an exclusion for
+    BPL widows and persons with disabilities aged 60-79) that no rule can
+    express, so the engine stops at PENDING_CLAUSE_CHECK by design.
+    """
     profile = UserProfile(age=67, is_bpl=True)
-    assert verdict_for(evaluate_all(profile), "ignoaps") is Verdict.ELIGIBLE
+    result = next(e for e in evaluate_all(profile) if e.scheme_id == "ignoaps")
+    assert result.verdict is Verdict.PENDING_CLAUSE_CHECK
+    assert result.failed_rules == []
+    assert {r.field for r in result.passed_rules} == {"age", "is_bpl"}
 
 
 def test_declining_every_question_still_terminates():

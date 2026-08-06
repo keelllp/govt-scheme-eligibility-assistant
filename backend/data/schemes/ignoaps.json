@@ -1,17 +1,39 @@
 {
   "scheme_id": "ignoaps",
-  "name": {"en": "Indira Gandhi National Old Age Pension Scheme", "hi": "इंदिरा गांधी राष्ट्रीय वृद्धावस्था पेंशन योजना"},
-  "ministry": "Rural Development",
-  "benefit": "Monthly old-age pension",
+  "name": {
+    "en": "Indira Gandhi National Old Age Pension Scheme (IGNOAPS)",
+    "hi": "इन्दिरा गाँधी राष्ट्रीय वृद्धावस्था पेंशन योजना"
+  },
+  "ministry": "Ministry of Rural Development",
+  "benefit": "A monthly pension of ₹ 200 up to 79 years and ₹ 500 thereafter.",
   "verified": true,
-  "source_url": "https://nsap.nic.in/",
+  "source_url": "https://web.umang.gov.in/landing/scheme/detail/nsap-indira-gandhi-national-old-age-pension-scheme_nsap-ignoaps.html",
   "rules": [
-    {"field": "age", "op": ">=", "value": 60,
-     "source_quote": "The age of the applicant (male or female) should be 60 years or above."},
-    {"field": "is_bpl", "op": "==", "value": true,
-     "source_quote": "The applicant must belong to a Below Poverty Line (BPL) family according to the criteria prescribed by the Government of India."}
+    {
+      "field": "age",
+      "op": ">=",
+      "value": 60,
+      "source_quote": "The applicant should be at least 60 years of age."
+    },
+    {
+      "field": "is_bpl",
+      "op": "==",
+      "value": true,
+      "source_quote": "The applicant should be living Below Poverty Line."
+    }
   ],
-  "unstructured_clauses": [],
-  "documents_required": ["Aadhaar", "age proof", "BPL certificate"],
-  "apply_url": "https://nsap.nic.in/"
+  "unstructured_clauses": [
+    "The applicant should be a citizen of India."
+  ],
+  "documents_required": [
+    "Duly filled and self-attested Application Form (proforma given the annexures of the scheme guidelines).",
+    "Domicile Certificate",
+    "Residential Proof (Voter card/ Electricity Bill/Aadhar Card)",
+    "Age Proof (Birth Certificate issued by the School last attended or Municipal authority or SHO or through Medical Board)",
+    "Aadhar Number",
+    "Bank Passbook",
+    "Ration Card",
+    "Affidavit duly attested by Judicial Magistrate/Executive Magistrate that she/he is not in receipt of any pension/ financial assistance from any other source"
+  ],
+  "apply_url": "https://web.umang.gov.in/landing/scheme/detail/nsap-indira-gandhi-national-old-age-pension-scheme_nsap-ignoaps.html"
 }
