@@ -51,6 +51,21 @@ def test_elderly_bpl_applicant_clears_ignoaps():
     assert verdict_for(evaluate_all(profile), "ignoaps") is Verdict.ELIGIBLE
 
 
+def test_declining_every_question_still_terminates():
+    """A user who answers nothing must not be asked the same thing forever."""
+    profile = UserProfile()
+    declined: set[str] = set()
+
+    for _ in range(len(UserProfile.model_fields) + 1):
+        field = select_next_question(evaluate_all(profile), skip_fields=declined)
+        if field is None:
+            break
+        assert field not in declined, f"{field} was asked again after being declined"
+        declined.add(field)
+    else:
+        raise AssertionError("declined questions did not terminate the loop")
+
+
 def test_questions_strictly_decrease_and_terminate():
     """Answering the asked question must always make progress."""
     answers = {

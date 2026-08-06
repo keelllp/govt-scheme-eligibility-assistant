@@ -6,6 +6,7 @@ person to answer: age before exact household income.
 """
 
 from collections import Counter
+from collections.abc import Iterable
 
 from scheme_assistant.engine.evaluator import SchemeEvaluation, Verdict
 
@@ -28,11 +29,23 @@ ANSWER_COST: dict[str, int] = {
 }
 
 
-def select_next_question(evaluations: list[SchemeEvaluation]) -> str | None:
+def select_next_question(
+    evaluations: list[SchemeEvaluation],
+    skip_fields: Iterable[str] | None = None,
+) -> str | None:
+    """Pick the field to ask about next, or None when nothing is left.
+
+    Selection is stateless: the same evaluations always yield the same
+    question. Conversation state belongs to the caller, so a caller that
+    could not store an answer — the user declined, or said something the
+    profile has no vocabulary for — passes that field in ``skip_fields``.
+    Without it the same question would come back forever.
+    """
+    skipped = set(skip_fields or ())
     blocking: Counter[str] = Counter()
     for evaluation in evaluations:
         if evaluation.verdict is Verdict.NEED_INFO:
-            blocking.update(set(evaluation.unknown_fields))
+            blocking.update(set(evaluation.unknown_fields) - skipped)
 
     if not blocking:
         return None
