@@ -1,0 +1,21 @@
+{
+  "scheme_id": "pm-kisan",
+  "name": {"en": "PM-KISAN", "hi": "पीएम-किसान"},
+  "ministry": "Agriculture & Farmers Welfare",
+  "benefit": "₹6,000 per year in three equal instalments",
+  "verified": true,
+  "source_url": "https://pmkisan.gov.in/",
+  "rules": [
+    {"field": "occupation", "op": "in", "value": ["farmer"],
+     "source_quote": "an income support of 6,000/- per year in three equal installments will be provided to all land holding farmer families."},
+    {"field": "land_holding_ha", "op": ">", "value": 0,
+     "source_quote": "an income support of 6,000/- per year in three equal installments will be provided to all land holding farmer families."},
+    {"field": "is_income_tax_payer", "op": "==", "value": false,
+     "source_quote": "All Persons who paid Income Tax in last assessment year"}
+  ],
+  "unstructured_clauses": [
+    "Institutional land holders are excluded: the portal lists \"All Institutional Land holders\" first among the categories of higher economic status that shall not be eligible."
+  ],
+  "documents_required": ["Aadhaar", "land records", "bank passbook"],
+  "apply_url": "https://pmkisan.gov.in/registration"
+}

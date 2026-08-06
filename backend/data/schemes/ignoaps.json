@@ -1,0 +1,18 @@
+{
+  "scheme_id": "ignoaps",
+  "name": {"en": "Indira Gandhi National Old Age Pension Scheme", "hi": "इंदिरा गांधी राष्ट्रीय वृद्धावस्था पेंशन योजना"},
+  "ministry": "Rural Development",
+  "benefit": "Monthly old-age pension",
+  "verified": true,
+  "source_url": "https://anand.nic.in/scheme/indira-gandhi-national-old-age-pension-scheme/",
+  "rules": [
+    {"field": "age", "op": ">=", "value": 60,
+     "source_quote": "The beneficiary should be 60 or above."}
+  ],
+  "unstructured_clauses": [
+    "The applicant's household must fall below the poverty line as determined by the government's criteria.",
+    "Some states publish a higher entry age or a different BPL determination, so the state's own IGNOAPS notification must be checked."
+  ],
+  "documents_required": ["Aadhaar", "age proof", "BPL certificate"],
+  "apply_url": "https://nsap.nic.in/"
+}

@@ -1,0 +1,20 @@
+{
+  "scheme_id": "post-matric-scholarship-sc",
+  "name": {"en": "Post-Matric Scholarship for SC Students", "hi": "अनुसूचित जाति छात्रों हेतु पोस्ट-मैट्रिक छात्रवृत्ति"},
+  "ministry": "Social Justice & Empowerment",
+  "benefit": "Course fees and maintenance allowance for post-matriculation study",
+  "verified": true,
+  "source_url": "https://transformingindia.mygov.in/scheme/post-matric-scholarship-for-scheduled-caste-students/",
+  "rules": [
+    {"field": "category", "op": "==", "value": "sc",
+     "source_quote": "Only those candidates who belong to Scheduled Castes so specified in relation to the State/Union Territory to which the applicant actually belongs, i.e. where he/she is permanently settled, and who have passed the Matriculation or Higher Secondary or any higher examination of a recognised University or Board of Secondary Education, will be eligible."},
+    {"field": "annual_household_income", "op": "<=", "value": 250000,
+     "source_quote": "Scholarships will be paid to the students whose parents/guardians' income from all sources does not exceed Rs. 2,50,000/- per annum."}
+  ],
+  "unstructured_clauses": [
+    "The applicant must have passed the Matriculation or Higher Secondary or any higher examination of a recognised University or Board of Secondary Education, and must be pursuing a recognised post-matriculation or post-secondary course.",
+    "The Scheduled Caste must be one so specified in relation to the State or Union Territory where the applicant is permanently settled."
+  ],
+  "documents_required": ["Aadhaar", "caste certificate", "income certificate", "fee receipt"],
+  "apply_url": "https://scholarships.gov.in/"
+}
