@@ -55,6 +55,27 @@ def test_zero_income_is_not_treated_as_missing():
     assert evaluate_rule(rule, UserProfile(annual_household_income=0)) is Ternary.TRUE
 
 
+def test_string_equality_ignores_case_and_surrounding_space():
+    """'Farmer' is the same answer as 'farmer'; a casing slip must not rule anyone out."""
+    rule = Rule(field="occupation", op="==", value="farmer", source_quote="q")
+    assert evaluate_rule(rule, UserProfile(occupation=" Farmer ")) is Ternary.TRUE
+
+
+def test_membership_ignores_case():
+    rule = Rule(field="state", op="in", value=["bihar", "odisha"], source_quote="q")
+    assert evaluate_rule(rule, UserProfile(state="Bihar")) is Ternary.TRUE
+
+
+def test_negated_membership_ignores_case():
+    rule = Rule(field="state", op="not_in", value=["bihar"], source_quote="q")
+    assert evaluate_rule(rule, UserProfile(state="BIHAR")) is Ternary.FALSE
+
+
+def test_case_folding_does_not_collapse_different_answers():
+    rule = Rule(field="occupation", op="==", value="farmer", source_quote="q")
+    assert evaluate_rule(rule, UserProfile(occupation="student")) is Ternary.FALSE
+
+
 def test_scheme_not_eligible_short_circuits_on_any_false():
     scheme = make_scheme(
         [

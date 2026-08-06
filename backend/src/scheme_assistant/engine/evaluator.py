@@ -30,11 +30,27 @@ class SchemeEvaluation(BaseModel):
     passed_rules: list[Rule]
 
 
+def _fold(value: object) -> object:
+    """Compare free-text answers case-insensitively.
+
+    Corpus rule values are lowercase literals. Telling someone who typed
+    'Farmer' that they do not qualify would be an affirmative — and wrong —
+    claim of ineligibility, and a ruled-out scheme asks no further
+    questions, so nothing later could correct it.
+    """
+    if isinstance(value, str):
+        return value.strip().casefold()
+    if isinstance(value, list | tuple):
+        return [_fold(item) for item in value]
+    return value
+
+
 def evaluate_rule(rule: Rule, profile: UserProfile) -> Ternary:
     value = getattr(profile, rule.field)
     if value is None:
         return Ternary.UNKNOWN
-    return Ternary.TRUE if OPERATORS[rule.op](value, rule.value) else Ternary.FALSE
+    satisfied = OPERATORS[rule.op](_fold(value), _fold(rule.value))
+    return Ternary.TRUE if satisfied else Ternary.FALSE
 
 
 def evaluate_scheme(scheme: Scheme, profile: UserProfile) -> SchemeEvaluation:
