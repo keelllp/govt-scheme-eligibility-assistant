@@ -85,21 +85,54 @@ def _build_prompt(document: Document) -> str:
     )
 
 
+# Free-tier quotas are per model and run out without warning: gemini-2.0-flash
+# returned RESOURCE_EXHAUSTED on first use. Override via GEMINI_MODEL to switch
+# to whichever variant still has quota rather than editing code.
+DEFAULT_MODEL = "gemini-3.5-flash"
+
+
+def response_text(response) -> str:
+    """Flatten a LangChain response to plain text.
+
+    `content` is a str on some model/version combinations and a list of
+    content blocks on others. Assuming str raises AttributeError at the
+    first real call, which is a poor place to discover it.
+    """
+    content = getattr(response, "content", response)
+    if isinstance(content, str):
+        return content.strip()
+    if isinstance(content, list):
+        parts = []
+        for block in content:
+            if isinstance(block, str):
+                parts.append(block)
+            elif isinstance(block, dict) and "text" in block:
+                parts.append(block["text"])
+        return "".join(parts).strip()
+    return str(content).strip()
+
+
+def strip_code_fence(text: str) -> str:
+    """Remove a ```json ... ``` wrapper if the model added one."""
+    text = text.strip()
+    if text.startswith("```"):
+        text = text.split("\n", 1)[1] if "\n" in text else text.removeprefix("```")
+        text = text.removesuffix("```")
+    return text.strip()
+
+
 def _default_llm():
     from langchain_google_genai import ChatGoogleGenerativeAI
 
     model = ChatGoogleGenerativeAI(
-        model="gemini-2.0-flash",
+        model=os.environ.get("GEMINI_MODEL", DEFAULT_MODEL),
         google_api_key=os.environ["GOOGLE_API_KEY"],
         temperature=0,
     )
 
     class _Adapter:
         def invoke(self, prompt: str) -> dict:
-            response = model.invoke(prompt)
-            text = response.content.strip()
-            text = text.removeprefix("```json").removeprefix("```").removesuffix("```")
-            return json.loads(text.strip())
+            return json.loads(strip_code_fence(response_text(model.invoke(prompt))))
 
     return _Adapter()
 

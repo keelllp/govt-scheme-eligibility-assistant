@@ -157,3 +157,52 @@ def test_dropped_rules_record_why():
     llm = FakeLLM([draft([GOOD_RULE, BAD_RULE]), draft([GOOD_RULE, BAD_RULE])])
     result = extract_scheme(DOC, "test-scheme", llm=llm)
     assert "not found in document" in result.dropped_rules[0]["reason"]
+
+
+class _Resp:
+    def __init__(self, content):
+        self.content = content
+
+
+def test_response_text_handles_a_plain_string():
+    from scheme_assistant.ingest.extract import response_text
+
+    assert response_text(_Resp("  hello  ")) == "hello"
+
+
+def test_response_text_joins_content_blocks():
+    """Newer langchain returns a list of blocks, not a string."""
+    from scheme_assistant.ingest.extract import response_text
+
+    assert response_text(_Resp([{"type": "text", "text": '{"a":'}, {"text": " 1}"}])) == '{"a": 1}'
+
+
+def test_response_text_handles_a_list_of_bare_strings():
+    from scheme_assistant.ingest.extract import response_text
+
+    assert response_text(_Resp(["ab", "cd"])) == "abcd"
+
+
+def test_response_text_ignores_non_text_blocks():
+    from scheme_assistant.ingest.extract import response_text
+
+    blocks = [{"type": "thinking", "thinking": "hmm"}, {"type": "text", "text": "real"}]
+    assert response_text(_Resp(blocks)) == "real"
+
+
+def test_strip_code_fence_removes_json_fence():
+    from scheme_assistant.ingest.extract import strip_code_fence
+
+    assert strip_code_fence('```json\n{"a": 1}\n```') == '{"a": 1}'
+
+
+def test_strip_code_fence_removes_bare_fence():
+    from scheme_assistant.ingest.extract import strip_code_fence
+
+    assert strip_code_fence('```\n{"a": 1}\n```') == '{"a": 1}'
+
+
+def test_strip_code_fence_leaves_unfenced_json_alone():
+    from scheme_assistant.ingest.extract import strip_code_fence
+
+    assert strip_code_fence('{"a": 1}') == '{"a": 1}'
