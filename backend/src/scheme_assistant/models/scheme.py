@@ -25,6 +25,7 @@ from pydantic import (
     model_validator,
 )
 
+from scheme_assistant.models.consistency import unsatisfiable_fields
 from scheme_assistant.models.profile import UserProfile
 from scheme_assistant.models.vocabulary import VOCABULARIES
 
@@ -115,3 +116,16 @@ class Scheme(BaseModel):
         if "en" not in v:
             raise ValueError("name must include an 'en' key")
         return v
+
+    @model_validator(mode="after")
+    def rules_must_be_satisfiable(self) -> "Scheme":
+        """Reject a rule set no profile could ever satisfy.
+
+        The engine ANDs every rule, so a contradiction makes the scheme
+        match nobody while looking perfectly healthy.
+        """
+        conflicts = unsatisfiable_fields(self.rules)
+        if conflicts:
+            detail = "; ".join(f"{field}: {reason}" for field, reason in sorted(conflicts.items()))
+            raise ValueError(f"rules can never be satisfied - {detail}")
+        return self

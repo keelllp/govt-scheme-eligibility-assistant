@@ -307,3 +307,56 @@ def test_rotation_reraises_a_non_quota_error_immediately():
     with pytest.raises(ValueError, match="malformed"):
         rotating_invoke(["a", "b"], "p", call)
     assert tried == ["a"], "a real error must not burn the other models"
+
+
+def test_contradictory_rules_are_dropped_not_raised():
+    """PM Vishwakarma proposed occupation == artisan AND == self_employed.
+
+    Constructing that Scheme now raises, so extraction must strip the
+    conflicting field rather than lose the whole scheme.
+    """
+    a = {
+        "field": "occupation",
+        "op": "==",
+        "value": "artisan",
+        "source_quote": "The age of the applicant should be 60 years or above.",
+    }
+    b = {
+        "field": "occupation",
+        "op": "==",
+        "value": "self_employed",
+        "source_quote": "The age of the applicant should be 60 years or above.",
+    }
+    llm = FakeLLM([draft([GOOD_RULE, a, b]), draft([GOOD_RULE, a, b])])
+    result = extract_scheme(DOC, "test-scheme", llm=llm)
+    assert [r.field for r in result.scheme.rules] == ["age"]
+    dropped_fields = [d.get("field") for d in result.dropped_rules]
+    assert dropped_fields.count("occupation") == 2
+    assert any("satisf" in d["reason"] for d in result.dropped_rules)
+
+
+def test_a_valid_age_band_is_not_treated_as_contradictory():
+    lo = {
+        "field": "age",
+        "op": ">=",
+        "value": 18,
+        "source_quote": "The age of the applicant should be 60 years or above.",
+    }
+    hi = {
+        "field": "age",
+        "op": "<=",
+        "value": 40,
+        "source_quote": "The age of the applicant should be 60 years or above.",
+    }
+    llm = FakeLLM([draft([lo, hi])])
+    result = extract_scheme(DOC, "test-scheme", llm=llm)
+    assert len(result.scheme.rules) == 2
+    assert result.dropped_rules == []
+
+
+def test_prompt_tells_the_model_to_route_disjunctions_to_clauses():
+    llm = FakeLLM([draft([GOOD_RULE])])
+    extract_scheme(DOC, "test-scheme", llm=llm)
+    prompt = llm.prompts[0].lower()
+    assert "or" in prompt and "unstructured_clauses" in prompt
+    assert "and" in prompt

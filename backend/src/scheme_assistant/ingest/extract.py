@@ -17,6 +17,7 @@ from pydantic import BaseModel, ValidationError
 
 from scheme_assistant.ingest.fetch import Document
 from scheme_assistant.ingest.grounding import is_grounded
+from scheme_assistant.models.consistency import unsatisfiable_fields
 from scheme_assistant.models.profile import UserProfile
 from scheme_assistant.models.scheme import Rule, Scheme
 from scheme_assistant.models.vocabulary import EDUCATION_LEVELS, OCCUPATIONS
@@ -56,6 +57,15 @@ RULES YOU MUST FOLLOW:
    unstructured_clauses with its own verbatim sentence.
 4. If the document does not state a criterion, do not invent one. Fewer correct rules
    is better than more guessed ones.
+5. Every rule is combined with AND. If the document says eligibility is X OR Y across
+   DIFFERENT fields - "SC/ST and women entrepreneurs" means SC/ST OR women - you cannot
+   express it as rules. Put it in unstructured_clauses instead. Encoding it as two rules
+   would wrongly exclude everyone who satisfies only one branch.
+6. Never emit two rules on the same field that cannot both hold. For alternatives on ONE
+   field use a single membership rule: occupation in ["artisan", "self_employed"], never
+   occupation == "artisan" plus occupation == "self_employed".
+7. A heading, banner or the scheme's own title is not a criterion. "A Special Micro-Credit
+   Facility For Street Vendors" is a page title, not an eligibility statement.
 
 DOCUMENT:
 {document}
@@ -231,6 +241,21 @@ def extract_scheme(document: Document, scheme_id: str, llm=None) -> ExtractionRe
         quotes = "\n".join(f"- {d.get('source_quote', '')}" for d in dropped)
         payload = llm.invoke(_build_prompt(document) + RETRY_SUFFIX.format(quotes=quotes))
         kept, dropped = _partition(payload, document)
+
+    # Strip fields whose rules contradict each other. Keeping any one of them
+    # would be a guess about which the model meant, and keeping all of them
+    # makes the scheme match nobody.
+    conflicts = unsatisfiable_fields(kept)
+    if conflicts:
+        for rule in kept:
+            if rule.field in conflicts:
+                dropped.append(
+                    {
+                        **rule.model_dump(),
+                        "reason": f"rules cannot be satisfied together - {conflicts[rule.field]}",
+                    }
+                )
+        kept = [r for r in kept if r.field not in conflicts]
 
     scheme = Scheme.model_validate(
         {
