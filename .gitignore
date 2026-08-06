@@ -22,6 +22,9 @@ data/raw/
 *.db
 *.sqlite3
 
+# Working design docs (kept local, not versioned)
+docs/superpowers/
+
 # OS / editor
 .DS_Store
 Thumbs.db
