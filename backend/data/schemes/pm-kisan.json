@@ -8,6 +8,8 @@
   "rules": [
     {"field": "occupation", "op": "in", "value": ["farmer"],
      "source_quote": "an income support of 6,000/- per year in three equal installments will be provided to all land holding farmer families."},
+    {"field": "land_holding_ha", "op": ">", "value": 0.0,
+     "source_quote": "an income support of 6,000/- per year in three equal installments will be provided to all land holding farmer families."},
     {"field": "land_holding_ha", "op": "<=", "value": 2.0,
      "source_quote": "Small and Marginal landholder farmer family is defined as a family comprising of husband, wife and minor children under 18 years of age who collectively own cultivable land upto 2 hectare as per land records of the concerned State/UT."},
     {"field": "is_income_tax_payer", "op": "==", "value": false,

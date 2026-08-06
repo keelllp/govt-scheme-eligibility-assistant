@@ -38,6 +38,14 @@ def test_large_landholder_is_ruled_out_of_pm_kisan():
     assert [r.field for r in result.failed_rules] == ["land_holding_ha"]
 
 
+def test_landless_applicant_is_ruled_out_of_pm_kisan():
+    """The benefit goes to land holding farmer families, so zero land is not a candidate."""
+    profile = UserProfile(occupation="farmer", land_holding_ha=0.0, is_income_tax_payer=False)
+    result = next(e for e in evaluate_all(profile) if e.scheme_id == "pm-kisan")
+    assert result.verdict is Verdict.NOT_ELIGIBLE
+    assert [r.field for r in result.failed_rules] == ["land_holding_ha"]
+
+
 def test_elderly_bpl_applicant_clears_ignoaps():
     profile = UserProfile(age=67, ration_card="bpl")
     assert verdict_for(evaluate_all(profile), "ignoaps") is Verdict.ELIGIBLE
