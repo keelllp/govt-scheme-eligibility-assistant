@@ -20,6 +20,12 @@ DEFAULT_CACHE_DIR = Path(__file__).resolve().parents[3] / "data" / "cache"
 
 _USER_AGENT = "scheme-assistant/0.1 (educational project)"
 
+# Below this, a page is assumed to be a JavaScript shell rather than content.
+# myScheme's empty shell yields ~644 characters; a real scheme page yields
+# several thousand. Re-rendering a genuinely short page costs time, not
+# correctness.
+MIN_TEXT_CHARS = 1000
+
 
 class FetchError(RuntimeError):
     pass
@@ -29,6 +35,14 @@ class Document(BaseModel):
     url: str
     text: str
     sha256: str
+    # Defaulted so cache files written before rendering existed still load.
+    rendered: bool = False
+
+
+def _render_html(url: str) -> str:
+    from scheme_assistant.ingest.render import render_html
+
+    return render_html(url)
 
 
 def _http_get(url: str, **kwargs):
@@ -55,7 +69,18 @@ def _cache_path(url: str, cache_dir: Path) -> Path:
     return cache_dir / f"{key}.json"
 
 
-def fetch_document(url: str, cache_dir: Path | None = None, refresh: bool = False) -> Document:
+def fetch_document(
+    url: str,
+    cache_dir: Path | None = None,
+    refresh: bool = False,
+    render: bool | None = None,
+) -> Document:
+    """Fetch a document, rendering JavaScript only when it is needed.
+
+    render=None (the default) fetches statically and falls back to a
+    headless browser when the result is too short to be real content.
+    render=True skips the static attempt; render=False never renders.
+    """
     cache_dir = cache_dir or DEFAULT_CACHE_DIR
     cache_dir.mkdir(parents=True, exist_ok=True)
     path = _cache_path(url, cache_dir)
@@ -63,21 +88,35 @@ def fetch_document(url: str, cache_dir: Path | None = None, refresh: bool = Fals
     if path.exists() and not refresh:
         return Document.model_validate(json.loads(path.read_text(encoding="utf-8")))
 
-    try:
-        response = _http_get(url)
-    # Broad on purpose: DNS failures, timeouts and TLS errors all surface
-    # as one FetchError naming the url. Government portals fail in varied ways.
-    except Exception as exc:
-        raise FetchError(f"could not fetch {url}: {exc}") from exc
+    text = ""
+    was_rendered = False
 
-    if response.status_code != 200:
-        raise FetchError(f"could not fetch {url}: HTTP {response.status_code}")
+    if render is not True:
+        try:
+            response = _http_get(url)
+        # Broad on purpose: DNS failures, timeouts and TLS errors all surface
+        # as one FetchError naming the url. Government portals fail in varied ways.
+        except Exception as exc:
+            raise FetchError(f"could not fetch {url}: {exc}") from exc
 
-    text = html_to_text(response.text)
+        if response.status_code != 200:
+            raise FetchError(f"could not fetch {url}: HTTP {response.status_code}")
+
+        text = html_to_text(response.text)
+
+    needs_render = render is True or (render is None and len(text) < MIN_TEXT_CHARS)
+    if needs_render:
+        try:
+            text = html_to_text(_render_html(url))
+        except Exception as exc:
+            raise FetchError(f"could not render {url}: {exc}") from exc
+        was_rendered = True
+
     document = Document(
         url=url,
         text=text,
         sha256=hashlib.sha256(text.encode("utf-8")).hexdigest(),
+        rendered=was_rendered,
     )
     path.write_text(document.model_dump_json(indent=2), encoding="utf-8")
     return document

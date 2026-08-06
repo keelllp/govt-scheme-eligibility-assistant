@@ -5,6 +5,7 @@ requires-python = "==3.12.*"
 dependencies = [
     "httpx>=0.28.1",
     "langchain-google-genai>=4.3.2",
+    "playwright>=1.62.0",
     "pydantic>=2.7,<3",
     "python-dotenv>=1.2.2",
     "selectolax>=0.4.11",
