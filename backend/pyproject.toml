@@ -9,6 +9,7 @@ dependencies = [
     "pydantic>=2.7,<3",
     "python-dotenv>=1.2.2",
     "selectolax>=0.4.11",
+    "truststore>=0.10.4",
 ]
 
 [dependency-groups]

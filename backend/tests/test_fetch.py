@@ -190,3 +190,25 @@ def test_legacy_cache_entry_without_rendered_field_still_loads(tmp_path, monkeyp
     doc = fetch_document(url, cache_dir=tmp_path, render=False)
     assert doc.text == "old cached text"
     assert doc.rendered is False
+
+
+def test_tls_verification_uses_the_os_trust_store_and_stays_enabled():
+    """Several .gov.in hosts serve chains certifi rejects.
+
+    The fix must be the OS trust store, never verify=False, which would
+    accept any certificate presented.
+    """
+    import ssl
+
+    from scheme_assistant.ingest.fetch import _ssl_context
+
+    ctx = _ssl_context()
+    assert isinstance(ctx, ssl.SSLContext)
+    assert ctx.verify_mode is ssl.CERT_REQUIRED
+    assert ctx.check_hostname is True
+
+
+def test_ssl_context_is_reused():
+    from scheme_assistant.ingest.fetch import _ssl_context
+
+    assert _ssl_context() is _ssl_context()

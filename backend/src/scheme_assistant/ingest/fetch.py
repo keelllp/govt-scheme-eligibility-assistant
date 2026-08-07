@@ -10,9 +10,12 @@ unreachable.
 import hashlib
 import json
 import re
+import ssl
+from functools import lru_cache
 from pathlib import Path
 
 import httpx
+import truststore
 from pydantic import BaseModel
 from selectolax.parser import HTMLParser
 
@@ -45,12 +48,26 @@ def _render_html(url: str) -> str:
     return render_html(url)
 
 
+@lru_cache(maxsize=1)
+def _ssl_context() -> ssl.SSLContext:
+    """Verify TLS against the OS trust store rather than certifi's bundle.
+
+    Several .gov.in and .nic.in hosts serve incomplete certificate chains
+    that certifi rejects: nha.gov.in, mudra.org.in and scholarships.gov.in
+    all failed with CERTIFICATE_VERIFY_FAILED and all succeed against the
+    system store. This keeps verification ON - the alternative of passing
+    verify=False would accept any certificate at all.
+    """
+    return truststore.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+
+
 def _http_get(url: str, **kwargs):
     return httpx.get(
         url,
         follow_redirects=True,
         timeout=30.0,
         headers={"User-Agent": _USER_AGENT},
+        verify=_ssl_context(),
         **kwargs,
     )
 
